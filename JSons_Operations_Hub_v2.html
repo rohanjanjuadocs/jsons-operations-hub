@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.Sons Communications — Operations Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Exo+2:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080808;--bg2:#0f0f0f;--surface:#141414;--surface2:#1a1a1a;--border:#242424;--border2:#2e2e2e;--green:#6DBE45;--green-neon:#7FD94F;--green-dim:#3d6b27;--green-glow:rgba(109,190,69,0.15);--green-glow2:rgba(109,190,69,0.06);--text:#e8e8e8;--text2:#a0a0a0;--text3:#505050;--white:#fff;--red:#ff4444;--orange:#ff8800;--blue:#4488ff;--sw:230px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.02) 2px,rgba(0,0,0,0.02) 4px);pointer-events:none;z-index:9999;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* SIDEBAR */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:var(--sw);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s;}
+.sidebar.collapsed{transform:translateX(calc(-1 * var(--sw)));}
+.logo-area{padding:22px 18px 18px;border-bottom:1px solid var(--border);}
+.logo-row{display:flex;align-items:center;gap:10px;margin-bottom:3px;}
+.logo-globe{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8fd45a,#4a9e2a 50%,#2d6b18);box-shadow:0 0 14px rgba(109,190,69,0.4);flex-shrink:0;position:relative;}
+.logo-globe::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.2) 0%,transparent 60%);border-radius:50%;}
+.logo-name{font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;letter-spacing:3px;color:var(--white);}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;margin-left:48px;}
+.nav{flex:1;padding:14px 0;overflow-y:auto;}
+.nav-section{padding:8px 16px 4px;font-size:9px;color:var(--text3);letter-spacing:3px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;border-left:3px solid transparent;transition:all .2s;font-size:13px;font-weight:500;color:var(--text2);}
+.nav-item:hover{background:var(--green-glow2);color:var(--text);border-left-color:var(--green-dim);}
+.nav-item.active{background:var(--green-glow);color:var(--green);border-left-color:var(--green);}
+.nav-icon{font-size:15px;width:18px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--green);color:#000;font-size:9px;font-weight:700;padding:2px 7px;border-radius:10px;font-family:'JetBrains Mono',monospace;}
+.sidebar-foot{padding:14px 18px;border-top:1px solid var(--border);}
+.status-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text3);}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;box-shadow:0 0 6px var(--green);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* MAIN */
+.main{margin-left:var(--sw);min-height:100vh;display:flex;flex-direction:column;transition:margin .3s;}
+.main.expanded{margin-left:0;}
+
+/* TOPBAR */
+.topbar{position:sticky;top:0;z-index:50;background:rgba(8,8,8,0.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 24px;height:58px;display:flex;align-items:center;justify-content:space-between;}
+.topbar-left{display:flex;align-items:center;gap:14px;}
+.menu-btn{width:34px;height:34px;border:1px solid var(--border2);background:var(--surface);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:16px;transition:all .2s;}
+.menu-btn:hover{border-color:var(--green-dim);color:var(--green);}
+.topbar-title{font-family:'Rajdhani',sans-serif;font-size:19px;font-weight:600;letter-spacing:2px;}
+.topbar-title span{color:var(--green);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.clock{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);}
+.search-wrap{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:6px 12px;width:200px;transition:border-color .2s;}
+.search-wrap:focus-within{border-color:var(--green-dim);}
+.search-wrap input{background:none;border:none;outline:none;color:var(--text);font-size:12px;font-family:'Exo 2',sans-serif;width:100%;}
+.search-wrap input::placeholder{color:var(--text3);}
+
+/* CONTENT */
+.content{flex:1;padding:24px;}
+.page{display:none;}
+.page.active{display:block;}
+
+/* PAGE HEADER */
+.ph{margin-bottom:24px;}
+.ph h1{font-family:'Rajdhani',sans-serif;font-size:26px;font-weight:700;letter-spacing:2px;margin-bottom:4px;}
+.ph h1 span{color:var(--green);}
+.ph p{font-size:12px;color:var(--text2);}
+
+/* KPI CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s;cursor:default;}
+.kpi:hover{border-color:var(--green-dim);transform:translateY(-2px);}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--green),transparent);}
+.kpi-lbl{font-size:10px;color:var(--text3);letter-spacing:2px;text-transform:uppercase;font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+.kpi-val{font-family:'Rajdhani',sans-serif;font-size:34px;font-weight:700;color:var(--green);line-height:1;margin-bottom:4px;}
+.kpi-sub{font-size:11px;color:var(--text3);}
+
+/* DEPT CARDS */
+.dept-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px;}
+.dept-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.dept-card:hover{transform:translateY(-2px);}
+.dept-card-top{position:absolute;top:0;left:0;right:0;height:3px;border-radius:10px 10px 0 0;}
+.dept-card-name{font-size:11px;font-weight:600;margin-bottom:3px;color:var(--text);margin-top:4px;}
+.dept-card-count{font-family:'Rajdhani',sans-serif;font-size:30px;font-weight:700;line-height:1;}
+.dept-card-pay{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:2px;}
+
+/* TABLE */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.tbl-head{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:gap;}
+.tbl-title{font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:600;letter-spacing:1px;}
+.filters{display:flex;gap:6px;flex-wrap:wrap;}
+.fbtn{padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;cursor:pointer;transition:all .2s;font-family:'Exo 2',sans-serif;}
+.fbtn:hover,.fbtn.active{background:var(--green-glow);color:var(--green);border-color:var(--green-dim);}
+table{width:100%;border-collapse:collapse;}
+thead th{text-align:left;padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-family:'JetBrains Mono',monospace;background:var(--surface2);border-bottom:1px solid var(--border);}
+tbody tr{border-bottom:1px solid rgba(36,36,36,0.5);transition:background .15s;cursor:pointer;}
+tbody tr:hover{background:var(--green-glow2);}
+tbody tr:last-child{border-bottom:none;}
+tbody td{padding:9px 14px;font-size:13px;}
+.uid-tag{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:3px 8px;border-radius:4px;display:inline-block;}
+.emp-name{font-weight:600;color:var(--text);}
+.emp-desig{font-size:11px;color:var(--text3);margin-top:1px;}
+.dept-tag{font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;display:inline-block;}
+.type-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;}
+.wfo{background:rgba(68,136,255,0.12);color:#4488ff;border:1px solid rgba(68,136,255,0.2);}
+.wfh{background:rgba(109,190,69,0.12);color:var(--green);border:1px solid var(--green-dim);}
+.sal-val{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;color:var(--green);}
+.sal-comm{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--orange);}
+.pagi{display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-top:1px solid var(--border);}
+.pagi-info{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+.pagi-btns{display:flex;gap:4px;}
+.pbtn{width:30px;height:30px;border-radius:6px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.pbtn:hover,.pbtn.active{background:var(--green-glow);color:var(--green);border-color:var(--green-dim);}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.form-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.form-sec-title{font-family:'Rajdhani',sans-serif;font-size:14px;font-weight:600;letter-spacing:1px;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border);color:var(--green);}
+.form-row{margin-bottom:12px;}
+.form-label{display:block;font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;font-family:'JetBrains Mono',monospace;}
+.form-input{width:100%;padding:8px 11px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:13px;font-family:'Exo 2',sans-serif;outline:none;transition:border-color .2s;}
+.form-input:focus{border-color:var(--green-dim);box-shadow:0 0 0 2px var(--green-glow2);}
+select.form-input{appearance:none;cursor:pointer;}
+.uid-preview{background:var(--bg);border:1px solid var(--green-dim);border-radius:8px;padding:9px 13px;font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--green);font-weight:600;text-align:center;letter-spacing:2px;}
+.btn-submit{width:100%;padding:11px;background:var(--green);color:#000;border:none;border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s;margin-top:8px;}
+.btn-submit:hover{background:var(--green-neon);box-shadow:0 0 20px var(--green-glow);}
+.btn-secondary{width:100%;padding:11px;background:transparent;color:var(--green);border:1px solid var(--green-dim);border-radius:8px;font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .2s;margin-top:8px;}
+.btn-secondary:hover{background:var(--green-glow);}
+
+/* SALES ENTRY */
+.sales-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;}
+.sales-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.full-width-card{grid-column:1/-1;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:200;display:none;align-items:center;justify-content:center;}
+.overlay.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:26px;width:480px;max-width:95vw;max-height:85vh;overflow-y:auto;position:relative;}
+.modal-x{position:absolute;top:14px;right:14px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text2);font-size:15px;}
+.modal-x:hover{color:var(--red);border-color:var(--red);}
+.modal h2{font-family:'Rajdhani',sans-serif;font-size:20px;font-weight:700;letter-spacing:2px;margin-bottom:3px;}
+.modal-uid{font-family:'JetBrains Mono',monospace;font-size:12px;margin-bottom:18px;}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.mf-label{font-size:10px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px;font-family:'JetBrains Mono',monospace;}
+.mf-val{font-size:13px;color:var(--text);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;padding:11px 18px;border-radius:10px;font-weight:600;font-size:13px;z-index:500;transform:translateY(80px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{background:var(--green);color:#000;}
+.toast.error{background:var(--red);color:#fff;}
+
+/* SUCCESS STATE */
+.success-banner{background:var(--green-glow);border:1px solid var(--green-dim);border-radius:10px;padding:14px 18px;margin-bottom:18px;display:none;}
+.success-banner.show{display:block;}
+.success-banner p{color:var(--green);font-weight:600;font-size:13px;}
+
+/* Avatar for initials */
+.av{width:34px;height:34px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.kpi{animation:fadeUp .4s ease forwards;opacity:0;}
+.kpi:nth-child(1){animation-delay:.05s}
+.kpi:nth-child(2){animation-delay:.1s}
+.kpi:nth-child(3){animation-delay:.15s}
+.kpi:nth-child(4){animation-delay:.2s}
+.kpi:nth-child(5){animation-delay:.25s}
+</style>
+</head>
+<body>
+
+<script>const EMPLOYEES_DATA = [{"id": "OWN-001", "uid": "OWN-001", "name": "Taimoor Janjua", "initials": "TJ", "designation": "", "department": "Owners", "salaryType": "Fixed Basic Only", "basicSalary": 700000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#9C27B0", "isCloser": false, "isAvatar": false}, {"id": "OWN-002", "uid": "OWN-002", "name": "Rohan Janjua", "initials": "RJ", "designation": "", "department": "Owners", "salaryType": "Fixed Basic Only", "basicSalary": 700000.0, "crmId": "1194", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#9C27B0", "isCloser": false, "isAvatar": false}, {"id": "OWN-003", "uid": "OWN-003", "name": "Hussam Janjua", "initials": "HJ", "designation": "", "department": "Owners", "salaryType": "Fixed Basic Only", "basicSalary": 700000.0, "crmId": "466", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#9C27B0", "isCloser": false, "isAvatar": false}, {"id": "OWN-004", "uid": "OWN-004", "name": "Nargis Zaffar", "initials": "NZ", "designation": "", "department": "Owners", "salaryType": "Fixed Basic Only", "basicSalary": 50000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#9C27B0", "isCloser": false, "isAvatar": false}, {"id": "MGT-001", "uid": "MGT-001", "name": "Syed Fazail Hassan Rizvi", "initials": "SF", "designation": "Director Operations", "department": "Management", "salaryType": "Fixed Basic Only", "basicSalary": 700000.0, "crmId": "156", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#5C6BC0", "isCloser": false, "isAvatar": false}, {"id": "MGT-002", "uid": "MGT-002", "name": "Sohaib Amjad", "initials": "SA", "designation": "Director", "department": "Management", "salaryType": "Fixed Basic Only", "basicSalary": 400000.0, "crmId": "320", "vicidialId": "N/A", "type": "WFO", "manager": "", "color": "#5C6BC0", "isCloser": false, "isAvatar": false}, {"id": "MGT-003", "uid": "MGT-003", "name": "Farzeen Malik", "initials": "FM", "designation": "General Manager Work from Home", "department": "Management", "salaryType": "Fixed Basic Only", "basicSalary": 92942.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Director Operations", "color": "#5C6BC0", "isCloser": false, "isAvatar": false}, {"id": "FIN-001", "uid": "FIN-001", "name": "Haseeb Ahmed Shahzad", "initials": "HA", "designation": "Accountant Executive", "department": "Finance", "salaryType": "Fixed Basic Only", "basicSalary": 75000.0, "crmId": "1428", "vicidialId": "N/A", "type": "WFO", "manager": "Director Operations", "color": "#26A69A", "isCloser": false, "isAvatar": false}, {"id": "FIN-002", "uid": "FIN-002", "name": "Ubaid Shams", "initials": "US", "designation": "Reporting Executive", "department": "Finance", "salaryType": "Fixed Basic Only", "basicSalary": 70000.0, "crmId": "157", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#26A69A", "isCloser": false, "isAvatar": false}, {"id": "HR-001", "uid": "HR-001", "name": "Ammara Faheem", "initials": "AF", "designation": "Recruitment Head", "department": "HR", "salaryType": "Fixed Basic Only", "basicSalary": 90000.0, "crmId": "162", "vicidialId": "N/A", "type": "WFO", "manager": "Director Operations", "color": "#7E57C2", "isCloser": false, "isAvatar": false}, {"id": "HR-002", "uid": "HR-002", "name": "Resham Tahir", "initials": "RT", "designation": "Head HR", "department": "HR", "salaryType": "Fixed Basic Only", "basicSalary": 90000.0, "crmId": "160", "vicidialId": "N/A", "type": "WFO", "manager": "Director Operations", "color": "#7E57C2", "isCloser": false, "isAvatar": false}, {"id": "HR-003", "uid": "HR-003", "name": "Tehreem Hafeez", "initials": "TH", "designation": "HR Assistant", "department": "HR", "salaryType": "Fixed Basic Only", "basicSalary": 45000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Head HR", "color": "#7E57C2", "isCloser": false, "isAvatar": false}, {"id": "HR-004", "uid": "HR-004", "name": "Mahzaib Hameed", "initials": "MH", "designation": "Recruiter", "department": "HR", "salaryType": "Fixed Basic Only", "basicSalary": 35000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Recruitment Head", "color": "#7E57C2", "isCloser": false, "isAvatar": false}, {"id": "FRT-WFO-001", "uid": "FRT-WFO-001", "name": "Sheikh Faraz Nadeem", "initials": "SF", "designation": "Avatar Office Manager", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 65000.0, "crmId": "36", "vicidialId": "", "type": "WFO", "manager": "General Manager WFH", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-002", "uid": "FRT-WFO-002", "name": "Fatima Mughal", "initials": "FM", "designation": "Team Lead Avatar WFH", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 55000.0, "crmId": "298", "vicidialId": "", "type": "WFO", "manager": "General Manager WFH", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-003", "uid": "FRT-WFO-003", "name": "Abdul Basit", "initials": "AB", "designation": "Team Lead Avatar WFH", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 45000.0, "crmId": "135", "vicidialId": "", "type": "WFO", "manager": "General Manager WFH", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-004", "uid": "FRT-WFO-004", "name": "Sehrish Saleem", "initials": "SS", "designation": "Team Lead Avatar WFH", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 45000.0, "crmId": "116", "vicidialId": "", "type": "WFO", "manager": "General Manager WFH", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-005", "uid": "FRT-WFO-005", "name": "Arsalan Ul Hassan", "initials": "AU", "designation": "Team Lead Avatar WFH", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 45000.0, "crmId": "227", "vicidialId": "", "type": "WFO", "manager": "General Manager WFH", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-006", "uid": "FRT-WFO-006", "name": "Muhammad Qasim", "initials": "MQ", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 45000.0, "crmId": "59", "vicidialId": "EMP0000283", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-007", "uid": "FRT-WFO-007", "name": "Ammar Kiyani", "initials": "AK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 40000.0, "crmId": "621", "vicidialId": "EMP0000857", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-008", "uid": "FRT-WFO-008", "name": "Suliman Safi", "initials": "SS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 38000.0, "crmId": "47", "vicidialId": "EMP0000102", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-009", "uid": "FRT-WFO-009", "name": "Abdul Jabbar", "initials": "AJ", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "465", "vicidialId": "EMP0000782", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-010", "uid": "FRT-WFO-010", "name": "Amaan Naseer", "initials": "AN", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1808", "vicidialId": "EMP0001662", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-011", "uid": "FRT-WFO-011", "name": "Arslan munir", "initials": "AM", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "57", "vicidialId": "EMP0000085", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-012", "uid": "FRT-WFO-012", "name": "Awais Arshad", "initials": "AA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1338", "vicidialId": "EMP0001324", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-013", "uid": "FRT-WFO-013", "name": "Daim Zafar", "initials": "DZ", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "587", "vicidialId": "EMP0000829", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-014", "uid": "FRT-WFO-014", "name": "Hannan Abbasi", "initials": "HA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1801", "vicidialId": "EMP0001657", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-015", "uid": "FRT-WFO-015", "name": "Jahanzaib Nadeem", "initials": "JN", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1187", "vicidialId": "EMP0001218", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-016", "uid": "FRT-WFO-016", "name": "Khizer Hayat", "initials": "KH", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "61", "vicidialId": "EMP0000162", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-017", "uid": "FRT-WFO-017", "name": "Muhmmad Saad/saad Mughal", "initials": "MS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "204", "vicidialId": "EMP0000372", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-018", "uid": "FRT-WFO-018", "name": "Shahzaib Abbasii", "initials": "SA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1805", "vicidialId": "EMP0001663", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-019", "uid": "FRT-WFO-019", "name": "Usama Manshad", "initials": "UM", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 30000.0, "crmId": "1804", "vicidialId": "EMP0001666", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-020", "uid": "FRT-WFO-020", "name": "Farhan Khan", "initials": "FK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 27500.0, "crmId": "54", "vicidialId": "EMP0001594", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-021", "uid": "FRT-WFO-021", "name": "Abdul Ahad", "initials": "AA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1772", "vicidialId": "EMP0001634", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-022", "uid": "FRT-WFO-022", "name": "Adil Sandhu", "initials": "AS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1412", "vicidialId": "EMP0001377", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-023", "uid": "FRT-WFO-023", "name": "Ali Aftab", "initials": "AA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1538", "vicidialId": "EMP0001470", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-024", "uid": "FRT-WFO-024", "name": "Ali Hussain", "initials": "AH", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "56", "vicidialId": "EMP0000089", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-025", "uid": "FRT-WFO-025", "name": "Ali Jutt", "initials": "AJ", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1634", "vicidialId": "EMP0001551", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-026", "uid": "FRT-WFO-026", "name": "Ali Mehtab", "initials": "AM", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1513", "vicidialId": "EMP0001458", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-027", "uid": "FRT-WFO-027", "name": "Amos Amir", "initials": "AA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1806", "vicidialId": "EMP0001660", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-028", "uid": "FRT-WFO-028", "name": "Anees-ul-Hassan", "initials": "A", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1633", "vicidialId": "EMP0001546", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-029", "uid": "FRT-WFO-029", "name": "Farhan Munir", "initials": "FM", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1581", "vicidialId": "EMP0001501", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-030", "uid": "FRT-WFO-030", "name": "Haider Qureshi", "initials": "HQ", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1757", "vicidialId": "EMP0001624", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-031", "uid": "FRT-WFO-031", "name": "Jawad Shah", "initials": "JS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1802", "vicidialId": "EMP0001656", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-032", "uid": "FRT-WFO-032", "name": "M Anfaal", "initials": "MA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1803", "vicidialId": "EMP0001661", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-033", "uid": "FRT-WFO-033", "name": "M Suleman", "initials": "MS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1809", "vicidialId": "EMP0001664", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-034", "uid": "FRT-WFO-034", "name": "M. Soban", "initials": "MS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1831", "vicidialId": "EMP0001697", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-035", "uid": "FRT-WFO-035", "name": "M. Sohail Aslam", "initials": "MS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1830", "vicidialId": "EMP0001692", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-036", "uid": "FRT-WFO-036", "name": "M.Saif Ullah", "initials": "MU", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1800", "vicidialId": "EMP0001658", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-037", "uid": "FRT-WFO-037", "name": "Moin Shah", "initials": "MS", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1687", "vicidialId": "EMP0001587", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-038", "uid": "FRT-WFO-038", "name": "Moiz Ayaz", "initials": "MA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1705", "vicidialId": "EMP0001606", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-039", "uid": "FRT-WFO-039", "name": "Mudasir Khan", "initials": "MK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1410", "vicidialId": "EMP0001375", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-040", "uid": "FRT-WFO-040", "name": "Muhammad Hammad", "initials": "MH", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1188", "vicidialId": "EMP0001195", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-041", "uid": "FRT-WFO-041", "name": "Muhammad Hussnain", "initials": "MH", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1495", "vicidialId": "EMP0001453", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-042", "uid": "FRT-WFO-042", "name": "Muhammad Waleed", "initials": "MW", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1758", "vicidialId": "EMP0001625", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-043", "uid": "FRT-WFO-043", "name": "Raees ul Hassan", "initials": "RU", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1497", "vicidialId": "EMP0001451", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-044", "uid": "FRT-WFO-044", "name": "Rohit Liaqat", "initials": "RL", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1775", "vicidialId": "EMP0001637", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-045", "uid": "FRT-WFO-045", "name": "Saiif Ullah", "initials": "SU", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1807", "vicidialId": "EMP0001658", "type": "WFO", "manager": "Sheikh Faraz (Team C)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-046", "uid": "FRT-WFO-046", "name": "Shayan Ali", "initials": "SA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "961", "vicidialId": "EMP0001099", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-047", "uid": "FRT-WFO-047", "name": "Shehzad Ahmed", "initials": "SA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1539", "vicidialId": "EMP0001465", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-048", "uid": "FRT-WFO-048", "name": "Sheroz Ali", "initials": "SA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1761", "vicidialId": "EMP0001629", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-049", "uid": "FRT-WFO-049", "name": "Umer Luqman", "initials": "UL", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1073", "vicidialId": "EMP0001169", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-050", "uid": "FRT-WFO-050", "name": "Uzair Khan", "initials": "UK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "412", "vicidialId": "EMP0000186", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-051", "uid": "FRT-WFO-051", "name": "Uzair Yasir", "initials": "UY", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1507", "vicidialId": "EMP0001450", "type": "WFO", "manager": "Sheikh Faraz (Team B)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-052", "uid": "FRT-WFO-052", "name": "Zahid Khan", "initials": "ZK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 25000.0, "crmId": "1377", "vicidialId": "EMP0001366", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-053", "uid": "FRT-WFO-053", "name": "Asad Ali", "initials": "AA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "134", "vicidialId": "EMP0001445", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-054", "uid": "FRT-WFO-054", "name": "Ghusharib Anjum", "initials": "GA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "1351", "vicidialId": "EMP0001334", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-055", "uid": "FRT-WFO-055", "name": "Hamza Malik", "initials": "HM", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "1746", "vicidialId": "EMP0001617", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-056", "uid": "FRT-WFO-056", "name": "Mani Khan", "initials": "MK", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "1589", "vicidialId": "EMP0001519", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-057", "uid": "FRT-WFO-057", "name": "Muhammad Haris", "initials": "MH", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "672", "vicidialId": "EMP0001607", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFO-058", "uid": "FRT-WFO-058", "name": "Syed Amir", "initials": "SA", "designation": "Avatar Office CSR", "department": "Fronters (WFO)", "salaryType": "Basic + Performance Bonus", "basicSalary": 20000.0, "crmId": "1561", "vicidialId": "EMP0001496", "type": "WFO", "manager": "Sheikh Faraz (Team A)", "color": "#1E88E5", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-001", "uid": "FRT-WFH-001", "name": "Abdullah Saghir", "initials": "AS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1307", "vicidialId": "EMP0001297", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-002", "uid": "FRT-WFH-002", "name": "Adeena Riaz", "initials": "AR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1385", "vicidialId": "EMP0001345", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-003", "uid": "FRT-WFH-003", "name": "Alisha Imtiaz", "initials": "AI", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1822", "vicidialId": "EMP0001679", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-004", "uid": "FRT-WFH-004", "name": "Alishba rani", "initials": "AR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1828", "vicidialId": "EMP0001686", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-005", "uid": "FRT-WFH-005", "name": "Aman Ullah", "initials": "AU", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1655", "vicidialId": "EMP0001564", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-006", "uid": "FRT-WFH-006", "name": "Amna Maqsood", "initials": "AM", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1255", "vicidialId": "EMP0001737", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-007", "uid": "FRT-WFH-007", "name": "Anila Gul", "initials": "AG", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "637", "vicidialId": "EMP0000877", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-008", "uid": "FRT-WFH-008", "name": "Areeba Sultan", "initials": "AS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1371", "vicidialId": "EMP0001352", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-009", "uid": "FRT-WFH-009", "name": "Areej Khalid", "initials": "AK", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1816", "vicidialId": "EMP0001673", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-010", "uid": "FRT-WFH-010", "name": "Badar Ali", "initials": "BA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1640", "vicidialId": "EMP0001555", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-011", "uid": "FRT-WFH-011", "name": "Basit Saleem", "initials": "BS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "236", "vicidialId": "EMP0001687", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-012", "uid": "FRT-WFH-012", "name": "BILAL MALIK", "initials": "BM", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "766", "vicidialId": "EMP0000966", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-013", "uid": "FRT-WFH-013", "name": "Danish Adnan", "initials": "DA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1387", "vicidialId": "EMP0001346", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-014", "uid": "FRT-WFH-014", "name": "Faiza Waqar", "initials": "FW", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1814", "vicidialId": "EMP0001671", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-015", "uid": "FRT-WFH-015", "name": "Furqan Akram", "initials": "FA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1691", "vicidialId": "EMP0001594", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-016", "uid": "FRT-WFH-016", "name": "Hamza Aslam", "initials": "HA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "114", "vicidialId": "EMP0000053", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-017", "uid": "FRT-WFH-017", "name": "Hashir bashir", "initials": "HB", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "567", "vicidialId": "EMP0001691", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-018", "uid": "FRT-WFH-018", "name": "Hasnain Abbas", "initials": "HA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "146", "vicidialId": "EMP0000359", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-019", "uid": "FRT-WFH-019", "name": "Hasnain Ali", "initials": "HA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1095", "vicidialId": "EMP0001689", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-020", "uid": "FRT-WFH-020", "name": "Imran Raza", "initials": "IR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "79", "vicidialId": "EMP0000024", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-021", "uid": "FRT-WFH-021", "name": "IQRA IMRAN", "initials": "II", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "756", "vicidialId": "EMP0000957", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-022", "uid": "FRT-WFH-022", "name": "Javeria Aslam", "initials": "JA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "101", "vicidialId": "EMP0000570", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-023", "uid": "FRT-WFH-023", "name": "Kainat fani", "initials": "KF", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1389", "vicidialId": "EMP0001344", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-024", "uid": "FRT-WFH-024", "name": "Kainat Zain", "initials": "KZ", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1817", "vicidialId": "EMP0001674", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-025", "uid": "FRT-WFH-025", "name": "Khadija Murtaza", "initials": "KM", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1813", "vicidialId": "EMP0001670", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-026", "uid": "FRT-WFH-026", "name": "Kiran Yaqoob", "initials": "KY", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1811", "vicidialId": "EMP0001668", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-027", "uid": "FRT-WFH-027", "name": "Konain Malik", "initials": "KM", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1838", "vicidialId": "EMP0001705", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-028", "uid": "FRT-WFH-028", "name": "Kousar", "initials": "K", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1818", "vicidialId": "EMP0001675", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-029", "uid": "FRT-WFH-029", "name": "M.Hamza Farooq", "initials": "MF", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "230", "vicidialId": "EMP0000635", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-030", "uid": "FRT-WFH-030", "name": "M.HASSAN", "initials": "M", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "755", "vicidialId": "EMP0000959", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-031", "uid": "FRT-WFH-031", "name": "M.Qasim Usmani", "initials": "MU", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "632", "vicidialId": "EMP0000868", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-032", "uid": "FRT-WFH-032", "name": "Maaz Arif", "initials": "MA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "75", "vicidialId": "EMP0000116", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-033", "uid": "FRT-WFH-033", "name": "Madiha Kausar", "initials": "MK", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1819", "vicidialId": "EMP0001676", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-034", "uid": "FRT-WFH-034", "name": "Maham Shehzadi", "initials": "MS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1815", "vicidialId": "EMP0001672", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-035", "uid": "FRT-WFH-035", "name": "Malaika Rehman", "initials": "MR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1834", "vicidialId": "EMP0001704", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-036", "uid": "FRT-WFH-036", "name": "Maleeha Kausar", "initials": "MK", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1505", "vicidialId": "EMP0001437", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-037", "uid": "FRT-WFH-037", "name": "Marium Sheikh", "initials": "MS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "220", "vicidialId": "EMP0000506", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-038", "uid": "FRT-WFH-038", "name": "Maryum Zia", "initials": "MZ", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1174", "vicidialId": "EMP0001212", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-039", "uid": "FRT-WFH-039", "name": "Minahil Shehzadi", "initials": "MS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1827", "vicidialId": "EMP0001685", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-040", "uid": "FRT-WFH-040", "name": "Momna Zahid", "initials": "MZ", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "728", "vicidialId": "EMP0000907", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-041", "uid": "FRT-WFH-041", "name": "Muhammad Aniq Shafique", "initials": "MA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "141", "vicidialId": "EMP0000117", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-042", "uid": "FRT-WFH-042", "name": "Muhammad Sohaib", "initials": "MS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "992", "vicidialId": "EMP0001688", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-043", "uid": "FRT-WFH-043", "name": "Muqaddas Mushtaq", "initials": "MM", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1701", "vicidialId": "EMP0001598", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-044", "uid": "FRT-WFH-044", "name": "Muqaddas Niaz", "initials": "MN", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1026", "vicidialId": "EMP0001126", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-045", "uid": "FRT-WFH-045", "name": "Nadia Khan", "initials": "NK", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1812", "vicidialId": "EMP0001669", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-046", "uid": "FRT-WFH-046", "name": "Nageen Sehar", "initials": "NS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1563", "vicidialId": "EMP0001473", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-047", "uid": "FRT-WFH-047", "name": "Naina Bibi", "initials": "NB", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1024", "vicidialId": "EMP0001683", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-048", "uid": "FRT-WFH-048", "name": "Noroz", "initials": "N", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1114", "vicidialId": "EMP0001188", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-049", "uid": "FRT-WFH-049", "name": "Pakeeza Nawab", "initials": "PN", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "888", "vicidialId": "EMP0001054", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-050", "uid": "FRT-WFH-050", "name": "Rabia Fayaz", "initials": "RF", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1265", "vicidialId": "EMP0001254", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-051", "uid": "FRT-WFH-051", "name": "Rafia Bibi", "initials": "RB", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "119", "vicidialId": "EMP0000224", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-052", "uid": "FRT-WFH-052", "name": "Rimsha Fayaz", "initials": "RF", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "215", "vicidialId": "EMP0000653", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-053", "uid": "FRT-WFH-053", "name": "Saira Ishaq", "initials": "SI", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "628", "vicidialId": "EMP0000855", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-054", "uid": "FRT-WFH-054", "name": "Saqlain Abbas", "initials": "SA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "145", "vicidialId": "EMP0000273", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-055", "uid": "FRT-WFH-055", "name": "Sehar Sajjad", "initials": "SS", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1315", "vicidialId": "EMP0001288", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-056", "uid": "FRT-WFH-056", "name": "Shameer abbasi", "initials": "SA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "727", "vicidialId": "EMP0001690", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-057", "uid": "FRT-WFH-057", "name": "Sofia Rasheed", "initials": "SR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1826", "vicidialId": "EMP0001684", "type": "WFH", "manager": "Fatima Mughal Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-058", "uid": "FRT-WFH-058", "name": "Sohaib Ur Rehman", "initials": "SU", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "671", "vicidialId": "EMP0000929", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-059", "uid": "FRT-WFH-059", "name": "Syeda Rani", "initials": "SR", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "1628", "vicidialId": "EMP0001510", "type": "WFH", "manager": "Abdul Basit Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-060", "uid": "FRT-WFH-060", "name": "Uzair", "initials": "U", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "829", "vicidialId": "EMP0001022", "type": "WFH", "manager": "Sehrish Saleem Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-061", "uid": "FRT-WFH-061", "name": "Zainab Amin", "initials": "ZA", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "641", "vicidialId": "EMP0000886", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "FRT-WFH-062", "uid": "FRT-WFH-062", "name": "Zainab Zehra", "initials": "ZZ", "designation": "Avatar WFH CSR", "department": "Fronters (WFH)", "salaryType": "Commission Only", "basicSalary": 0, "crmId": "582", "vicidialId": "EMP0000805", "type": "WFH", "manager": "Arsalan Ul Hassan Team Lead", "color": "#0288D1", "isCloser": false, "isAvatar": true}, {"id": "QAA-001", "uid": "QAA-001", "name": "Rafia Ameer", "initials": "RA", "designation": "QA Avatar Manager", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 72600.0, "crmId": "184", "vicidialId": "N/A", "type": "WFO", "manager": "General Manager WFH", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-002", "uid": "QAA-002", "name": "Humaira Sadiq", "initials": "HS", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 40040.0, "crmId": "309", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-003", "uid": "QAA-003", "name": "Iqra Taimoor", "initials": "IT", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 38720.0, "crmId": "166", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-004", "uid": "QAA-004", "name": "Sajal Fatima", "initials": "SF", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 33000.0, "crmId": "310", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-005", "uid": "QAA-005", "name": "Alyan Ejaz", "initials": "AE", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 30000.0, "crmId": "364", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-006", "uid": "QAA-006", "name": "Daniyal Janjua", "initials": "DJ", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 27225.0, "crmId": "306", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-007", "uid": "QAA-007", "name": "Hammad Ahmed", "initials": "HA", "designation": "QA Avatar", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 20000.0, "crmId": "318", "vicidialId": "N/A", "type": "WFO", "manager": "QA Avatar Manager", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "QAA-008", "uid": "QAA-008", "name": "Abbas Ali", "initials": "AA", "designation": "Monitoring", "department": "QA - Avatar", "salaryType": "Fixed Basic Only", "basicSalary": 0, "crmId": "525", "vicidialId": "N/A", "type": "WFO", "manager": "General Manager WFH", "color": "#00ACC1", "isCloser": false, "isAvatar": false}, {"id": "ADM-001", "uid": "ADM-001", "name": "Naveed Janjua", "initials": "NJ", "designation": "Administration", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 150000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-002", "uid": "ADM-002", "name": "Raees", "initials": "R", "designation": "Office Coordinator", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 40000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-003", "uid": "ADM-003", "name": "Shakeel", "initials": "S", "designation": "Office Boy", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 35000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-004", "uid": "ADM-004", "name": "Qadeer", "initials": "Q", "designation": "Office Boy", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 35000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-005", "uid": "ADM-005", "name": "Faysal", "initials": "F", "designation": "Office Boy", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 35000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-006", "uid": "ADM-006", "name": "Ishraaf", "initials": "I", "designation": "Office Boy", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 25000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ADM-007", "uid": "ADM-007", "name": "Ilyas", "initials": "I", "designation": "Office Boy", "department": "Admin & Support", "salaryType": "Fixed Basic Only", "basicSalary": 15000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Administration", "color": "#43A047", "isCloser": false, "isAvatar": false}, {"id": "ITD-001", "uid": "ITD-001", "name": "Zain ul Abideen", "initials": "ZU", "designation": "Chief Security & Technology Architect", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 250000.0, "crmId": "698", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-002", "uid": "ITD-002", "name": "Malaika", "initials": "M", "designation": "Dialer Manager", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 150000.0, "crmId": "164", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-003", "uid": "ITD-003", "name": "Jamil ur Rehman", "initials": "JU", "designation": "Senior Laravel Developer", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 70000.0, "crmId": "46", "vicidialId": "N/A", "type": "WFO", "manager": "Chief Security & Technology Architect", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-004", "uid": "ITD-004", "name": "Kashif Rehman", "initials": "KR", "designation": "PHP/Laravel Developer", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 65000.0, "crmId": "697", "vicidialId": "N/A", "type": "WFO", "manager": "Chief Security & Technology Architect", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-005", "uid": "ITD-005", "name": "Aslam Baig", "initials": "AB", "designation": "PHP / Laravel", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 60500.0, "crmId": "1393", "vicidialId": "N/A", "type": "WFO", "manager": "Chief Security & Technology Architect", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-006", "uid": "ITD-006", "name": "M.Furqan Kashif", "initials": "MK", "designation": "Assistant Dialer Manager", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 59400.0, "crmId": "158", "vicidialId": "N/A", "type": "WFO", "manager": "Dialer Manager", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-007", "uid": "ITD-007", "name": "Kamran Khan", "initials": "KK", "designation": "IT Support", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 55000.0, "crmId": "1137", "vicidialId": "N/A", "type": "WFO", "manager": "Chief Security & Technology Architect", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-008", "uid": "ITD-008", "name": "Mudassir Jamil", "initials": "MJ", "designation": "Dialer Support Intern", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 50000.0, "crmId": "1289", "vicidialId": "N/A", "type": "WFO", "manager": "Dialer Manager", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-009", "uid": "ITD-009", "name": "ilha Amjad", "initials": "IA", "designation": "Dialer Support Intern", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 40000.0, "crmId": "1083", "vicidialId": "N/A", "type": "WFO", "manager": "Dialer Manager", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-010", "uid": "ITD-010", "name": "Aniqa Asif", "initials": "AA", "designation": "Dialer Support", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 37500.0, "crmId": "795", "vicidialId": "N/A", "type": "WFO", "manager": "Dialer Manager", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "ITD-011", "uid": "ITD-011", "name": "Ahmed Nawaz", "initials": "AN", "designation": "Dialer Support Intern", "department": "IT & Dialer", "salaryType": "Fixed Basic Only", "basicSalary": 35000.0, "crmId": "1512", "vicidialId": "N/A", "type": "WFO", "manager": "Dialer Manager", "color": "#FB8C00", "isCloser": false, "isAvatar": false}, {"id": "CLZ-MGT-001", "uid": "CLZ-MGT-001", "name": "Hammad Sarwar (Brian Smith)", "initials": "HS", "designation": "Closing Operations & Training Manager", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 400000.0, "crmId": "6", "vicidialId": "", "type": "WFO", "manager": "Project Manager", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-MGT-002", "uid": "CLZ-MGT-002", "name": "Nouman Sheikh", "initials": "NS", "designation": "Project Manager", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 189950.0, "crmId": "841", "vicidialId": "", "type": "WFO", "manager": "Director", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-MGT-003", "uid": "CLZ-MGT-003", "name": "M. Usama Rehman (Clay Jensen)", "initials": "MU", "designation": "Assistant Project Manager", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 170000.0, "crmId": "17", "vicidialId": "", "type": "WFO", "manager": "Project Manager", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-MGT-004", "uid": "CLZ-MGT-004", "name": "M. Muzamil (Chris)", "initials": "MM", "designation": "Queue Manager", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 150000.0, "crmId": "13", "vicidialId": "", "type": "WFO", "manager": "Project Manager", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-MGT-005", "uid": "CLZ-MGT-005", "name": "Noor Alam (Jeff)", "initials": "NA", "designation": "Team Lead", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 150000.0, "crmId": "8", "vicidialId": "", "type": "WFO", "manager": "Project Manager", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-MGT-006", "uid": "CLZ-MGT-006", "name": "Hamayun Sarwar (Mark Edwards)", "initials": "HS", "designation": "QA Manager", "department": "Closers (MGT)", "salaryType": "Fixed Basic Only", "basicSalary": 120000.0, "crmId": "9", "vicidialId": "", "type": "WFO", "manager": "Project Manager", "color": "#8D6E63", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-001", "uid": "CLZ-SR-001", "name": "Moin Khokhar (Ray Jackson)", "initials": "MK", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "12", "vicidialId": "EMP0000126", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-002", "uid": "CLZ-SR-002", "name": "Shayan Sheikh (Shawn Rex)", "initials": "SS", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "366", "vicidialId": "EMP0001001", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-003", "uid": "CLZ-SR-003", "name": "Nawal Shahid (Helen Woods)", "initials": "NS", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "333", "vicidialId": "EMP0001146", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-004", "uid": "CLZ-SR-004", "name": "Eman Aurangzeb (Faith brooks)", "initials": "EA", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "1007", "vicidialId": "EMP0001339", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-005", "uid": "CLZ-SR-005", "name": "M. Usman Shakoor (Ethan Walker)", "initials": "MU", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "748", "vicidialId": "EMP0001339", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-006", "uid": "CLZ-SR-006", "name": "Umar Farooq(Jonathan Rees)", "initials": "UF", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "1318", "vicidialId": "EMP0001281", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-007", "uid": "CLZ-SR-007", "name": "Osaid Raza (Leo Garcia)", "initials": "OR", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "1552", "vicidialId": "EMP0001491", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-008", "uid": "CLZ-SR-008", "name": "Tasawar Ali (Frank Smith)", "initials": "TA", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "11", "vicidialId": "EMP0000128", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-009", "uid": "CLZ-SR-009", "name": "Danyal Bukhari (Daniel", "initials": "DB", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "22", "vicidialId": "EMP0001651", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-010", "uid": "CLZ-SR-010", "name": "Rania Qadeer (Alaska)", "initials": "RQ", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "173", "vicidialId": "EMP0001275", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-011", "uid": "CLZ-SR-011", "name": "Shahmeer Ali", "initials": "SA", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "5", "vicidialId": "EMP0000127", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-012", "uid": "CLZ-SR-012", "name": "Zaheen Fatima", "initials": "ZF", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 80000.0, "crmId": "1870", "vicidialId": "EMP0001723", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "CLZ-SR-013", "uid": "CLZ-SR-013", "name": "Muhammad Osama saeed (Norman Garcia)", "initials": "MO", "designation": "Senior Sales Closer Office", "department": "Closers (Senior)", "salaryType": "Basic + Commission", "basicSalary": 60000.0, "crmId": "1415", "vicidialId": "EMP0001379", "type": "WFO", "manager": "Project Manager", "color": "#F9A825", "isCloser": true, "isAvatar": false}, {"id": "VRF-001", "uid": "VRF-001", "name": "Adeel Zafar (Alvin Peterson)", "initials": "AZ", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "1450", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-002", "uid": "VRF-002", "name": "M.Arsalan Javed (Jordan Davis)", "initials": "MJ", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 65000.0, "crmId": "1439", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-003", "uid": "VRF-003", "name": "Sufyan Ahmed (Daniel Garcia)", "initials": "SA", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 60000.0, "crmId": "18", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-004", "uid": "VRF-004", "name": "Saqib ishaq (Steve Wilson)", "initials": "SI", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 60000.0, "crmId": "21", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-005", "uid": "VRF-005", "name": "Syed Sheryar Bukhari (Jacob Wilson)", "initials": "SS", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 60000.0, "crmId": "1375", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-006", "uid": "VRF-006", "name": "Abdullah Rizwan (Enrique Johns)", "initials": "AR", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 55000.0, "crmId": "1373", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-007", "uid": "VRF-007", "name": "Abuzar Ghaffari (Daniel Brown)", "initials": "AG", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 55000.0, "crmId": "1554", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-008", "uid": "VRF-008", "name": "Jamal Khan (Gabriel Jorge)", "initials": "JK", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 55000.0, "crmId": "1409", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-009", "uid": "VRF-009", "name": "Farhan Khan (Max Johnson)", "initials": "FK", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 55000.0, "crmId": "54", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-010", "uid": "VRF-010", "name": "Malaika Mehmood (Kate Ray)", "initials": "MM", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 55000.0, "crmId": "1797", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-011", "uid": "VRF-011", "name": "Adil Rehmat (Albert Martin)", "initials": "AR", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 50000.0, "crmId": "373", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-012", "uid": "VRF-012", "name": "Abdul Shakoor (Ashton Wilson)", "initials": "AS", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 50000.0, "crmId": "1836", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-013", "uid": "VRF-013", "name": "Khadija Tariq", "initials": "KT", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 50000.0, "crmId": "1813", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-014", "uid": "VRF-014", "name": "Ayesha Tariq", "initials": "AT", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 50000.0, "crmId": "1873", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-015", "uid": "VRF-015", "name": "Syed M. Shafeh", "initials": "SM", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 45000.0, "crmId": "1840", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-016", "uid": "VRF-016", "name": "Muskan Fatima", "initials": "MF", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 25000.0, "crmId": "1835", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-017", "uid": "VRF-017", "name": "Hasham Asif", "initials": "HA", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 25000.0, "crmId": "1560", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "VRF-018", "uid": "VRF-018", "name": "Sammar Abbas", "initials": "SA", "designation": "Verifier Office", "department": "Verifiers (JC)", "salaryType": "Basic + Commission", "basicSalary": 25000.0, "crmId": "1295", "vicidialId": "N/A", "type": "WFO", "manager": "Assistant Project Manager", "color": "#00897B", "isCloser": false, "isAvatar": false}, {"id": "RET-001", "uid": "RET-001", "name": "Arsalan Bin Yousaf (Steve Anderson)", "initials": "AB", "designation": "Retention Receivable Specialist", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "1543", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-002", "uid": "RET-002", "name": "Tayyab Ali(Richard Miles)", "initials": "TA", "designation": "retention person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 140000.0, "crmId": "189", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-003", "uid": "RET-003", "name": "Abdullah Iqbal (David Wilson)", "initials": "AI", "designation": "retention person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 120000.0, "crmId": "1592", "vicidialId": "N/A", "type": "WFO", "manager": "Arsalan Bin Yousaf (Steve Anderson)", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-004", "uid": "RET-004", "name": "Farhan Ajaz (James Smith)", "initials": "FA", "designation": "retention person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "810", "vicidialId": "N/A", "type": "WFO", "manager": "Arsalan Bin Yousaf (Steve Anderson)", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-005", "uid": "RET-005", "name": "Esha Abbasi", "initials": "EA", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "1072", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-006", "uid": "RET-006", "name": "Esha İlyas (Keith)", "initials": "Eİ", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "331", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-007", "uid": "RET-007", "name": "Minahil khan(Hazel)", "initials": "MK", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "1107", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-008", "uid": "RET-008", "name": "Fizzah Khan (Julia walker)", "initials": "FK", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 90000.0, "crmId": "1343", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-009", "uid": "RET-009", "name": "Hamdia Qamar(Sarah Bliss)", "initials": "HQ", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 85000.0, "crmId": "1344", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-010", "uid": "RET-010", "name": "Amna Asif (Lyla Morgan)", "initials": "AA", "designation": "Retention WFH Person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 80000.0, "crmId": "1270", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "RET-011", "uid": "RET-011", "name": "Faiz Ullah (Jason Cross)", "initials": "FU", "designation": "retention person", "department": "Retention", "salaryType": "Basic + Commission", "basicSalary": 70000.0, "crmId": "19", "vicidialId": "N/A", "type": "WFO", "manager": "Esha Abbasi", "color": "#8E24AA", "isCloser": false, "isAvatar": false}, {"id": "QAC-001", "uid": "QAC-001", "name": "Syeda Umme Aiman (Ella Brooks)", "initials": "SU", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 80000.0, "crmId": "1271", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-002", "uid": "QAC-002", "name": "Zuha Fatima(Olivia)", "initials": "ZF", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 80000.0, "crmId": "1272", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-003", "uid": "QAC-003", "name": "Numaira Ahmed (Mary)", "initials": "NA", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 55000.0, "crmId": "171", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-004", "uid": "QAC-004", "name": "Ayesha Agha", "initials": "AA", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 55000.0, "crmId": "224", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-005", "uid": "QAC-005", "name": "Maheela Haris (Paris)", "initials": "MH", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 55000.0, "crmId": "174", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-006", "uid": "QAC-006", "name": "Uswa Anjum (Luna)", "initials": "UA", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 50000.0, "crmId": "1112", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "QAC-007", "uid": "QAC-007", "name": "Aqsa Javed", "initials": "AJ", "designation": "QA Closing Agent", "department": "QA - Closing", "salaryType": "Fixed Basic Only", "basicSalary": 40000.0, "crmId": "", "vicidialId": "N/A", "type": "WFO", "manager": "Hamayun Sarwar", "color": "#00796B", "isCloser": false, "isAvatar": false}, {"id": "CBS-001", "uid": "CBS-001", "name": "Haris Shehzad (Sam Reids)", "initials": "HS", "designation": "Closer's Support", "department": "Callback Support", "salaryType": "Fixed Basic Only", "basicSalary": 75000.0, "crmId": "15", "vicidialId": "N/A", "type": "WFO", "manager": "Project Manager", "color": "#E53935", "isCloser": false, "isAvatar": false}, {"id": "CBS-002", "uid": "CBS-002", "name": "Amna Akmal (Maria Castillo)", "initials": "AA", "designation": "Retention Support", "department": "Callback Support", "salaryType": "Fixed Basic Only", "basicSalary": 55000.0, "crmId": "1550", "vicidialId": "N/A", "type": "WFO", "manager": "Haris Shehzad (Sam Reids)", "color": "#E53935", "isCloser": false, "isAvatar": false}, {"id": "DGA-001", "uid": "DGA-001", "name": "Ali Zaidi", "initials": "AZ", "designation": "Head of Bussiness Development & Maketing Head", "department": "DigiAura", "salaryType": "Fixed Basic Only", "basicSalary": 319000.0, "crmId": "652", "vicidialId": "N/A", "type": "WFO", "manager": "Director", "color": "#6A1B9A", "isCloser": false, "isAvatar": false}];</script>
+
+<!-- MODAL -->
+<div class="overlay" id="empModal">
+  <div class="modal">
+    <div class="modal-x" onclick="closeModal()">✕</div>
+    <h2 id="m-name"></h2>
+    <div class="modal-uid" id="m-uid"></div>
+    <div class="modal-grid" id="m-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo-area">
+    <div class="logo-row">
+      <div class="logo-globe"></div>
+      <span class="logo-name">J.SONS</span>
+    </div>
+    <div class="logo-sub">Operations Hub</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" onclick="nav('dashboard',this)"><span class="nav-icon">⬡</span>Dashboard</div>
+    <div class="nav-section">HR & People</div>
+    <div class="nav-item" onclick="nav('employees',this)"><span class="nav-icon">◈</span>Employees<span class="nav-badge" id="emp-badge">217</span></div>
+    <div class="nav-item" onclick="nav('add-emp',this)"><span class="nav-icon">⊕</span>Add Employee</div>
+    <div class="nav-section">Sales Operations</div>
+    <div class="nav-item" onclick="nav('closer-entry',this)"><span class="nav-icon">◎</span>Closer Sales Entry</div>
+    <div class="nav-item" onclick="nav('avatar-entry',this)"><span class="nav-icon">◉</span>Avatar Sales Entry</div>
+    <div class="nav-section">Coming Soon</div>
+    <div class="nav-item" style="opacity:.4;cursor:not-allowed"><span class="nav-icon">▣</span>Payroll</div>
+    <div class="nav-item" style="opacity:.4;cursor:not-allowed"><span class="nav-icon">▦</span>Finance & P&L</div>
+    <div class="nav-item" style="opacity:.4;cursor:not-allowed"><span class="nav-icon">▩</span>Performance</div>
+  </nav>
+  <div class="sidebar-foot">
+    <div class="status-row"><div class="live-dot"></div><span>System Online · v1.0</span></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main" id="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="menu-btn" onclick="toggleSidebar()">☰</div>
+      <div class="topbar-title" id="page-title">DASHBOARD <span>OVERVIEW</span></div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-wrap">
+        <span style="color:var(--text3);font-size:12px">⌕</span>
+        <input type="text" placeholder="Search employee, UID..." oninput="globalSearch(this.value)" id="gsearch">
+      </div>
+      <div class="clock" id="clock">—</div>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ═══ DASHBOARD ═══ -->
+    <div class="page active" id="page-dashboard">
+      <div class="ph"><h1>OPERATIONS <span>OVERVIEW</span></h1><p>J.Sons Communications — Complete workforce at a glance</p></div>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">Total Employees</div><div class="kpi-val" id="k-total">217</div><div class="kpi-sub">16 departments</div></div>
+        <div class="kpi"><div class="kpi-lbl">WFO Staff</div><div class="kpi-val" id="k-wfo">—</div><div class="kpi-sub">Office based</div></div>
+        <div class="kpi"><div class="kpi-lbl">WFH Agents</div><div class="kpi-val" id="k-wfh">—</div><div class="kpi-sub">Remote fronters</div></div>
+        <div class="kpi"><div class="kpi-lbl">Monthly Basic</div><div class="kpi-val" style="font-size:22px" id="k-payroll">—</div><div class="kpi-sub">PKR total</div></div>
+        <div class="kpi"><div class="kpi-lbl">Departments</div><div class="kpi-val">16</div><div class="kpi-sub">Active divisions</div></div>
+      </div>
+      <div class="dept-grid" id="dept-grid"></div>
+      <div class="tbl-wrap">
+        <div class="tbl-head">
+          <div class="tbl-title">EMPLOYEE OVERVIEW</div>
+          <div class="filters" id="dash-filters"></div>
+        </div>
+        <table><thead><tr><th>UID</th><th>Employee</th><th>Department</th><th>Type</th><th>CRM ID</th><th>Basic Salary</th></tr></thead>
+        <tbody id="dash-tbody"></tbody></table>
+        <div class="pagi"><div class="pagi-info" id="dash-info">—</div></div>
+      </div>
+    </div>
+
+    <!-- ═══ EMPLOYEES ═══ -->
+    <div class="page" id="page-employees">
+      <div class="ph"><h1>EMPLOYEE <span>DIRECTORY</span></h1><p>217 employees — click any row to view full details</p></div>
+      <div class="tbl-wrap">
+        <div class="tbl-head">
+          <div class="tbl-title">ALL EMPLOYEES</div>
+          <div class="filters" id="emp-filters"></div>
+        </div>
+        <table><thead><tr><th>UID</th><th>Employee</th><th>Department</th><th>Type</th><th>CRM ID</th><th>Vicidial ID</th><th>Basic Salary</th></tr></thead>
+        <tbody id="emp-tbody"></tbody></table>
+        <div class="pagi">
+          <div class="pagi-info" id="emp-info">—</div>
+          <div class="pagi-btns" id="emp-pages"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ ADD EMPLOYEE ═══ -->
+    <div class="page" id="page-add-emp">
+      <div class="ph"><h1>ADD <span>EMPLOYEE</span></h1><p>Onboard a new team member — UID auto-generated</p></div>
+      <div class="success-banner" id="add-success"><p>✅ Employee added successfully! Update the master sheet with the new UID shown below.</p></div>
+      <div class="form-grid">
+        <div>
+          <div class="form-card">
+            <div class="form-sec-title">① BASIC INFORMATION</div>
+            <div class="form-row"><label class="form-label">Full Name *</label><input class="form-input" id="f-name" placeholder="e.g. Muhammad Ali" oninput="updateUID()"></div>
+            <div class="form-row"><label class="form-label">Father Name</label><input class="form-input" id="f-father" placeholder="e.g. Abdul Rehman"></div>
+            <div class="form-row"><label class="form-label">CNIC Number</label><input class="form-input" id="f-cnic" placeholder="35201-1234567-1"></div>
+            <div class="form-row"><label class="form-label">Phone Number</label><input class="form-input" id="f-phone" placeholder="0300-1234567"></div>
+          </div>
+          <div class="form-card" style="margin-top:16px">
+            <div class="form-sec-title">③ SALARY</div>
+            <div class="form-row"><label class="form-label">Salary Type</label>
+              <select class="form-input" id="f-sal-type">
+                <option>Fixed Basic Only</option><option>Basic + Performance Bonus</option>
+                <option>Basic + Commission</option><option>Commission Only</option>
+              </select>
+            </div>
+            <div class="form-row"><label class="form-label">Basic Salary (PKR)</label><input class="form-input" id="f-salary" type="number" placeholder="e.g. 25000"></div>
+          </div>
+        </div>
+        <div>
+          <div class="form-card">
+            <div class="form-sec-title">② JOB INFORMATION</div>
+            <div class="form-row"><label class="form-label">Department *</label>
+              <select class="form-input" id="f-dept" onchange="updateUID()">
+                <option value="">-- Select --</option>
+                <option>Fronters (WFO)</option><option>Fronters (WFH)</option>
+                <option>Closers (Senior)</option><option>Closers (MGT)</option>
+                <option>Verifiers (JC)</option><option>Retention</option>
+                <option>QA - Avatar</option><option>QA - Closing</option>
+                <option>IT & Dialer</option><option>HR</option>
+                <option>Admin & Support</option><option>Finance</option>
+                <option>Management</option><option>Callback Support</option>
+                <option>DigiAura</option><option>Owners</option>
+              </select>
+            </div>
+            <div class="form-row"><label class="form-label">Designation</label><input class="form-input" id="f-desig" placeholder="e.g. Avatar Office CSR"></div>
+            <div class="form-row"><label class="form-label">Team / Reports To</label><input class="form-input" id="f-manager" placeholder="e.g. Sheikh Faraz (Team A)"></div>
+            <div class="form-row"><label class="form-label">Date of Joining</label><input class="form-input" type="date" id="f-doj"></div>
+            <div class="form-row"><label class="form-label">WFO / WFH</label>
+              <select class="form-input" id="f-type">
+                <option value="WFO">WFO (Office)</option><option value="WFH">WFH (Remote)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-card" style="margin-top:16px">
+            <div class="form-sec-title">④ SYSTEM IDs</div>
+            <div class="form-row"><label class="form-label">CRM ID</label><input class="form-input" id="f-crm" placeholder="Assigned by CRM Admin"></div>
+            <div class="form-row"><label class="form-label">Vicidial ID</label><input class="form-input" id="f-vid" placeholder="EMP00XXXXX (WFO/Closers only)"></div>
+            <div class="form-row"><label class="form-label">Auto-Generated UID</label><div class="uid-preview" id="uid-prev">Select department first</div></div>
+            <button class="btn-submit" onclick="submitEmployee()">⊕ ADD EMPLOYEE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ CLOSER SALES ENTRY ═══ -->
+    <div class="page" id="page-closer-entry">
+      <div class="ph"><h1>CLOSER <span>SALES ENTRY</span></h1><p>Daily sales log — Senior & Junior Closers</p></div>
+      <div class="success-banner" id="sale-success"><p>✅ Sale entry saved successfully!</p></div>
+      <div class="sales-form">
+        <div class="sales-card">
+          <div class="form-sec-title">SALE DETAILS</div>
+          <div class="form-row"><label class="form-label">Date *</label><input class="form-input" type="date" id="s-date"></div>
+          <div class="form-row"><label class="form-label">Closer Type</label>
+            <select class="form-input" id="s-closer-type" onchange="filterCloserList()">
+              <option value="senior">Senior Closer</option><option value="junior">Junior Closer</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">Closer Name *</label>
+            <select class="form-input" id="s-closer-name">
+              <option value="">-- Select Closer --</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">Client *</label>
+            <select class="form-input" id="s-client">
+              <option value="">-- Select Client --</option>
+              <option value="D6">D6 (Isaac)</option>
+              <option value="FCF">FCF (David)</option>
+              <option value="AG-5">AG-5 (Assurance Gurus)</option>
+            </select>
+          </div>
+        </div>
+        <div class="sales-card">
+          <div class="form-sec-title">POLICY INFORMATION</div>
+          <div class="form-row"><label class="form-label">Policy Type *</label>
+            <select class="form-input" id="s-policy">
+              <option value="">-- Select Type --</option>
+              <option value="Level">Level (PKR 7,500 Sr / 5,500 Jr)</option>
+              <option value="Graded">Graded (PKR 5,500 Sr / 3,500 Jr)</option>
+              <option value="GI">GI - Guaranteed Issue (PKR 3,000 Sr / 1,500 Jr)</option>
+              <option value="Child">Child Policy (PKR 1,250)</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">American Name (Closer Alias)</label><input class="form-input" id="s-american" placeholder="e.g. Ray Jackson"></div>
+          <div class="form-row"><label class="form-label">Customer Name</label><input class="form-input" id="s-customer" placeholder="Policy holder name"></div>
+          <div class="form-row"><label class="form-label">State</label>
+            <select class="form-input" id="s-state">
+              <option value="">-- Select State --</option>
+              <option>AL</option><option>AK</option><option>AZ</option><option>AR</option>
+              <option>CA</option><option>CO</option><option>CT</option><option>DE</option>
+              <option>FL</option><option>GA</option><option>HI</option><option>ID</option>
+              <option>IL</option><option>IN</option><option>IA</option><option>KS</option>
+              <option>KY</option><option>LA</option><option>ME</option><option>MD</option>
+              <option>MA</option><option>MI</option><option>MN</option><option>MS</option>
+              <option>MO</option><option>MT</option><option>NE</option><option>NV</option>
+              <option>NH</option><option>NJ</option><option>NM</option><option>NY</option>
+              <option>NC</option><option>ND</option><option>OH</option><option>OK</option>
+              <option>OR</option><option>PA</option><option>RI</option><option>SC</option>
+              <option>SD</option><option>TN</option><option>TX</option><option>UT</option>
+              <option>VT</option><option>VA</option><option>WA</option><option>WV</option>
+              <option>WI</option><option>WY</option>
+            </select>
+          </div>
+        </div>
+        <div class="sales-card">
+          <div class="form-sec-title">PREMIUM & STATUS</div>
+          <div class="form-row"><label class="form-label">Premium Amount (USD) *</label><input class="form-input" type="number" id="s-premium" placeholder="e.g. 85.00" step="0.01"></div>
+          <div class="form-row"><label class="form-label">Sale Status *</label>
+            <select class="form-input" id="s-status">
+              <option value="Approved">✅ Approved</option>
+              <option value="Pending">⏳ Pending</option>
+              <option value="Rejected">❌ Rejected</option>
+              <option value="Cancelled">🚫 Cancelled</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">QA Status</label>
+            <select class="form-input" id="s-qa">
+              <option value="Pending">⏳ Pending QA</option>
+              <option value="Approved">✅ QA Approved</option>
+              <option value="Rejected">❌ QA Rejected</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">Notes</label><input class="form-input" id="s-notes" placeholder="Any additional notes..."></div>
+          <button class="btn-submit" onclick="submitSale()">💾 SAVE SALE ENTRY</button>
+          <button class="btn-secondary" onclick="clearSaleForm()">↺ Clear Form</button>
+        </div>
+      </div>
+
+      <!-- Today's entries -->
+      <div style="margin-top:20px">
+        <div class="tbl-wrap">
+          <div class="tbl-head">
+            <div class="tbl-title">TODAY'S ENTRIES</div>
+            <div style="font-size:11px;color:var(--text3)" id="today-count">0 entries</div>
+          </div>
+          <table><thead><tr><th>Time</th><th>Closer</th><th>Client</th><th>Policy</th><th>Customer</th><th>State</th><th>Premium</th><th>Status</th></tr></thead>
+          <tbody id="today-entries"></tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ AVATAR ENTRY ═══ -->
+    <div class="page" id="page-avatar-entry">
+      <div class="ph"><h1>AVATAR <span>SALES ENTRY</span></h1><p>Daily leads & transfers log — WFO & WFH Fronters</p></div>
+      <div class="success-banner" id="avatar-success"><p>✅ Avatar entry saved!</p></div>
+      <div class="form-grid">
+        <div class="sales-card">
+          <div class="form-sec-title">WFO FRONTER — DAILY ENTRY</div>
+          <div class="form-row"><label class="form-label">Date</label><input class="form-input" type="date" id="av-date-wfo"></div>
+          <div class="form-row"><label class="form-label">Agent Name *</label>
+            <select class="form-input" id="av-wfo-agent">
+              <option value="">-- Select WFO Agent --</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">Leads Dialed</label><input class="form-input" type="number" id="av-wfo-leads" placeholder="Total calls made"></div>
+          <div class="form-row"><label class="form-label">Approved Transfers</label><input class="form-input" type="number" id="av-wfo-xfers" placeholder="QA approved transfers"></div>
+          <div class="form-row"><label class="form-label">Sales</label><input class="form-input" type="number" id="av-wfo-sales" placeholder="Confirmed sales"></div>
+          <div class="form-row"><label class="form-label">Client</label>
+            <select class="form-input" id="av-wfo-client">
+              <option value="D6">D6 (Isaac)</option>
+              <option value="FCF">FCF (David)</option>
+              <option value="AG-5">AG-5</option>
+            </select>
+          </div>
+          <button class="btn-submit" onclick="submitAvatarWFO()">💾 SAVE WFO ENTRY</button>
+        </div>
+        <div class="sales-card">
+          <div class="form-sec-title">WFH FRONTER — DAILY ENTRY</div>
+          <div class="form-row"><label class="form-label">Date</label><input class="form-input" type="date" id="av-date-wfh"></div>
+          <div class="form-row"><label class="form-label">Agent Name *</label>
+            <select class="form-input" id="av-wfh-agent">
+              <option value="">-- Select WFH Agent --</option>
+            </select>
+          </div>
+          <div class="form-row"><label class="form-label">Login Hours</label><input class="form-input" type="number" id="av-wfh-hours" placeholder="Total hours logged in" step="0.5"></div>
+          <div class="form-row"><label class="form-label">Leads Dialed</label><input class="form-input" type="number" id="av-wfh-leads" placeholder="Total calls made"></div>
+          <div class="form-row"><label class="form-label">Approved Transfers</label><input class="form-input" type="number" id="av-wfh-xfers" placeholder="QA approved xfers"></div>
+          <div class="form-row"><label class="form-label">Sales</label><input class="form-input" type="number" id="av-wfh-sales" placeholder="Confirmed sales"></div>
+          <div class="form-row"><label class="form-label">Notes</label><input class="form-input" id="av-wfh-notes" placeholder="Any notes..."></div>
+          <button class="btn-submit" onclick="submitAvatarWFH()">💾 SAVE WFH ENTRY</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+const DEPT_ORDER=['Owners','Management','Finance','HR','Fronters (WFO)','Fronters (WFH)',
+  'QA - Avatar','Admin & Support','IT & Dialer','Closers (MGT)','Closers (Senior)',
+  'Verifiers (JC)','Retention','QA - Closing','Callback Support','DigiAura'];
+
+const DEPT_PREFIX={
+  'Owners':'OWN','Management':'MGT','Finance':'FIN','HR':'HR',
+  'Fronters (WFO)':'FRT-WFO','Fronters (WFH)':'FRT-WFH','QA - Avatar':'QAA',
+  'Admin & Support':'ADM','IT & Dialer':'ITD','Closers (MGT)':'CLZ-MGT',
+  'Closers (Senior)':'CLZ-SR','Verifiers (JC)':'VRF','Retention':'RET',
+  'QA - Closing':'QAC','Callback Support':'CBS','DigiAura':'DGA',
+};
+
+// In-memory storage for sales entries
+let salesEntries = JSON.parse(localStorage.getItem('jsons_sales') || '[]');
+let avatarWFOEntries = JSON.parse(localStorage.getItem('jsons_avatar_wfo') || '[]');
+let avatarWFHEntries = JSON.parse(localStorage.getItem('jsons_avatar_wfh') || '[]');
+
+let empPage=1, empPer=20, empFilter='all', empSearch='';
+let sidebarOpen=true;
+
+// ── Clock ──────────────────────────────────────────────────────
+setInterval(()=>{
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleString('en-PK',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+},1000);
+
+// ── Sidebar ────────────────────────────────────────────────────
+function toggleSidebar(){
+  sidebarOpen=!sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed',!sidebarOpen);
+  document.getElementById('main').classList.toggle('expanded',!sidebarOpen);
+}
+
+// ── Nav ────────────────────────────────────────────────────────
+const PAGE_TITLES={
+  'dashboard':'DASHBOARD <span>OVERVIEW</span>',
+  'employees':'EMPLOYEE <span>DIRECTORY</span>',
+  'add-emp':'ADD <span>EMPLOYEE</span>',
+  'closer-entry':'CLOSER <span>SALES ENTRY</span>',
+  'avatar-entry':'AVATAR <span>SALES ENTRY</span>',
+};
+function nav(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  if(el) el.classList.add('active');
+  document.getElementById('page-title').innerHTML=PAGE_TITLES[id]||id;
+  if(id==='employees') renderEmpTable();
+  if(id==='closer-entry') initCloserForm();
+  if(id==='avatar-entry') initAvatarForm();
+}
+
+// ── Dashboard Init ─────────────────────────────────────────────
+function initDashboard(){
+  const wfo=EMPLOYEES_DATA.filter(e=>e.type==='WFO').length;
+  const wfh=EMPLOYEES_DATA.filter(e=>e.type==='WFH').length;
+  const payroll=EMPLOYEES_DATA.reduce((s,e)=>s+e.basicSalary,0);
+  document.getElementById('k-total').textContent=EMPLOYEES_DATA.length;
+  document.getElementById('k-wfo').textContent=wfo;
+  document.getElementById('k-wfh').textContent=wfh;
+  document.getElementById('k-payroll').textContent='PKR '+(payroll/1000000).toFixed(1)+'M';
+  document.getElementById('emp-badge').textContent=EMPLOYEES_DATA.length;
+
+  // Dept grid
+  const dg=document.getElementById('dept-grid');
+  const deptMap={};
+  EMPLOYEES_DATA.forEach(e=>{
+    if(!deptMap[e.department]) deptMap[e.department]={count:0,payroll:0,color:e.color};
+    deptMap[e.department].count++;
+    deptMap[e.department].payroll+=e.basicSalary;
+  });
+  dg.innerHTML='';
+  DEPT_ORDER.forEach(d=>{
+    const s=deptMap[d]; if(!s) return;
+    const card=document.createElement('div');
+    card.className='dept-card';
+    card.style.borderColor=s.color+'44';
+    card.innerHTML=`<div class="dept-card-top" style="background:${s.color}"></div>
+      <div class="dept-card-name" style="color:${s.color}">${d}</div>
+      <div class="dept-card-count" style="color:${s.color}">${s.count}</div>
+      <div class="dept-card-pay">${s.payroll>0?'PKR '+s.payroll.toLocaleString():'Commission'}</div>`;
+    card.onclick=()=>{empFilter=d;empPage=1;nav('employees',document.querySelectorAll('.nav-item')[2]);};
+    dg.appendChild(card);
+  });
+
+  // Dash filter buttons
+  const df=document.getElementById('dash-filters');
+  ['All','Fronters (WFO)','Fronters (WFH)','Closers (Senior)','Verifiers (JC)'].forEach((f,i)=>{
+    const btn=document.createElement('button');
+    btn.className='fbtn'+(i===0?' active':'');
+    btn.textContent=f;
+    btn.onclick=()=>{
+      document.querySelectorAll('#dash-filters .fbtn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderDashTable(f==='All'?'all':f);
+    };
+    df.appendChild(btn);
+  });
+  renderDashTable('all');
+}
+
+function renderDashTable(filter){
+  let data=filter==='all'?EMPLOYEES_DATA:EMPLOYEES_DATA.filter(e=>e.department===filter);
+  const tbody=document.getElementById('dash-tbody');
+  tbody.innerHTML='';
+  data.slice(0,30).forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.onclick=()=>openModal(e);
+    const sal=e.basicSalary>0?`<span class="sal-val">PKR ${e.basicSalary.toLocaleString()}</span>`:`<span class="sal-comm">Commission</span>`;
+    tr.innerHTML=`
+      <td><span class="uid-tag" style="background:${e.color}22;color:${e.color}">${e.uid}</span></td>
+      <td><div class="emp-name">${e.name}</div><div class="emp-desig">${e.designation||'—'}</div></td>
+      <td><span class="dept-tag" style="background:${e.color}18;color:${e.color}">${e.department}</span></td>
+      <td><span class="type-tag ${e.type==='WFH'?'wfh':'wfo'}">${e.type}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2)">${e.crmId||'—'}</td>
+      <td>${sal}</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('dash-info').textContent=`Showing ${Math.min(30,data.length)} of ${data.length}`;
+}
+
+// ── Employee Table ─────────────────────────────────────────────
+function renderEmpTable(){
+  let data=EMPLOYEES_DATA;
+  if(empFilter!=='all') data=data.filter(e=>e.department===empFilter);
+  if(empSearch){
+    const q=empSearch.toLowerCase();
+    data=data.filter(e=>e.name.toLowerCase().includes(q)||e.uid.toLowerCase().includes(q)||
+      e.crmId.includes(q)||e.department.toLowerCase().includes(q)||
+      (e.designation||'').toLowerCase().includes(q));
+  }
+  const total=data.length, pages=Math.ceil(total/empPer);
+  const start=(empPage-1)*empPer;
+  const slice=data.slice(start,start+empPer);
+
+  const tbody=document.getElementById('emp-tbody');
+  tbody.innerHTML='';
+  slice.forEach(e=>{
+    const tr=document.createElement('tr');
+    tr.onclick=()=>openModal(e);
+    const sal=e.basicSalary>0?`<span class="sal-val">${e.basicSalary.toLocaleString()}</span>`:`<span class="sal-comm">Commission</span>`;
+    const vid=e.vicidialId&&e.vicidialId!=='N/A'?`<span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--orange)">${e.vicidialId}</span>`:`<span style="color:var(--text3);font-size:11px">N/A</span>`;
+    tr.innerHTML=`
+      <td><span class="uid-tag" style="background:${e.color}22;color:${e.color}">${e.uid}</span></td>
+      <td><div class="emp-name">${e.name}</div><div class="emp-desig">${e.designation||'—'}</div></td>
+      <td><span class="dept-tag" style="background:${e.color}18;color:${e.color}">${e.department}</span></td>
+      <td><span class="type-tag ${e.type==='WFH'?'wfh':'wfo'}">${e.type}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text2)">${e.crmId||'—'}</td>
+      <td>${vid}</td>
+      <td>${sal}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('emp-info').textContent=`${start+1}–${Math.min(start+empPer,total)} of ${total}`;
+
+  // Pagination
+  const pgs=document.getElementById('emp-pages');
+  pgs.innerHTML='';
+  const show=Math.min(pages,7);
+  for(let i=1;i<=show;i++){
+    const btn=document.createElement('button');
+    btn.className='pbtn'+(i===empPage?' active':'');
+    btn.textContent=i;
+    btn.onclick=()=>{empPage=i;renderEmpTable();};
+    pgs.appendChild(btn);
+  }
+  if(pages>7){
+    const sp=document.createElement('span');
+    sp.style.cssText='font-size:11px;color:var(--text3);display:flex;align-items:center;padding:0 6px';
+    sp.textContent=`+${pages-7} more`;
+    pgs.appendChild(sp);
+  }
+
+  // Filter buttons
+  const ef=document.getElementById('emp-filters');
+  if(ef.children.length===0){
+    const allBtn=document.createElement('button');
+    allBtn.className='fbtn active';allBtn.textContent='All';
+    allBtn.onclick=()=>{empFilter='all';empPage=1;document.querySelectorAll('#emp-filters .fbtn').forEach(b=>b.classList.remove('active'));allBtn.classList.add('active');renderEmpTable();};
+    ef.appendChild(allBtn);
+    ['Fronters (WFO)','Fronters (WFH)','Closers (Senior)','Verifiers (JC)','Retention'].forEach(d=>{
+      const btn=document.createElement('button');
+      btn.className='fbtn';
+      btn.textContent=d.replace(' (WFO)','WFO').replace(' (WFH)','WFH').replace(' (Senior)','Sr').replace(' (JC)','JC');
+      btn.onclick=()=>{empFilter=d;empPage=1;document.querySelectorAll('#emp-filters .fbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');renderEmpTable();};
+      ef.appendChild(btn);
+    });
+  }
+}
+
+// ── Modal ──────────────────────────────────────────────────────
+function openModal(e){
+  document.getElementById('m-name').textContent=e.name;
+  document.getElementById('m-name').style.color=e.color;
+  document.getElementById('m-uid').innerHTML=`<span class="uid-tag" style="background:${e.color}22;color:${e.color}">${e.uid}</span>`;
+  const fields=[
+    ['Department',e.department],['Designation',e.designation||'—'],
+    ['Type',e.type],['Salary Type',e.salaryType],
+    ['Basic Salary',e.basicSalary>0?'PKR '+e.basicSalary.toLocaleString():'Commission Only'],
+    ['CRM ID',e.crmId||'—'],['Vicidial ID',e.vicidialId||'—'],
+    ['Manager',e.manager||'—'],
+  ];
+  document.getElementById('m-body').innerHTML=fields.map(([l,v])=>`
+    <div><div class="mf-label">${l}</div><div class="mf-val">${v}</div></div>`).join('');
+  document.getElementById('empModal').classList.add('open');
+}
+function closeModal(){document.getElementById('empModal').classList.remove('open');}
+document.getElementById('empModal').onclick=e=>{if(e.target===e.currentTarget)closeModal();};
+
+// ── Global Search ──────────────────────────────────────────────
+function globalSearch(q){
+  empSearch=q;empPage=1;
+  if(q.length>0){
+    nav('employees',document.querySelectorAll('.nav-item')[2]);
+    renderEmpTable();
+  }
+}
+
+// ── UID Generator ──────────────────────────────────────────────
+function updateUID(){
+  const dept=document.getElementById('f-dept').value;
+  const prev=document.getElementById('uid-prev');
+  if(!dept){prev.textContent='Select department first';return;}
+  const pfx=DEPT_PREFIX[dept]||'EMP';
+  const existing=EMPLOYEES_DATA.filter(e=>e.department===dept).length;
+  prev.textContent=`${pfx}-${String(existing+1).padStart(3,'0')}`;
+}
+
+function submitEmployee(){
+  const name=document.getElementById('f-name').value;
+  const dept=document.getElementById('f-dept').value;
+  if(!name||!dept){showToast('⚠ Fill Name and Department!','error');return;}
+  const uid=document.getElementById('uid-prev').textContent;
+  showToast(`✅ ${name} added! UID: ${uid}`,'success');
+  document.getElementById('add-success').classList.add('show');
+  setTimeout(()=>document.getElementById('add-success').classList.remove('show'),5000);
+}
+
+// ── Closer Sales Entry ─────────────────────────────────────────
+const SENIOR_CLOSERS=[
+  'Moin Khokhar (Ray Jackson)','Shayan Sheikh (Shawn Rex)','Nawal Shahid (Helen Woods)',
+  'Eman Aurangzeb (Faith Brooks)','M. Usman Shakoor (Ethan Walker)','Umar Farooq (Jonathan Rees)',
+  'Osaid Raza (Leo Garcia)','Muhammad Osama Saeed (Norman Garcia)','Tasawar Ali (Frank Smith)',
+  'Danyal Bukhari (Daniel Parker)','Zaheen Fatima','Rania Qadeer (Alaska)','Shahmeer Ali'
+];
+const JUNIOR_CLOSERS=[
+  'Sufyan Ahmed (Daniel Garcia)','Saqib Ishaq (Steve Wilson)','Abdullah Rizwan (Enrique Johns)',
+  'Syed Sheryar Bukhari (Jacob Wilson)','Adeel Zafar (Alvin Peterson)','Abuzar Ghaffari (Daniel Brown)',
+  'Jamal Khan (Gabriel Jorge)','M. Arsalan Javed (Jordan Davis)','Adil Rehmat (Albert Martin)',
+  'Hasham Asif','Farhan Khan (Max Johnson)','Malaika Mehmood (Kate Ray)',
+  'Abdul Shakoor (Ashton Wilson)','Sammar Abbas','Syed M. Shafeh','Khadija Tariq',
+  'Ayesha Tariq','Muskan Fatima'
+];
+
+function initCloserForm(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('s-date').value=today;
+  filterCloserList();
+  renderTodayEntries();
+}
+
+function filterCloserList(){
+  const type=document.getElementById('s-closer-type').value;
+  const list=type==='senior'?SENIOR_CLOSERS:JUNIOR_CLOSERS;
+  const sel=document.getElementById('s-closer-name');
+  sel.innerHTML='<option value="">-- Select Closer --</option>';
+  list.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o);});
+}
+
+function submitSale(){
+  const date=document.getElementById('s-date').value;
+  const name=document.getElementById('s-closer-name').value;
+  const client=document.getElementById('s-client').value;
+  const policy=document.getElementById('s-policy').value;
+  const premium=document.getElementById('s-premium').value;
+  const status=document.getElementById('s-status').value;
+  if(!date||!name||!client||!policy||!premium){showToast('⚠ Fill all required fields!','error');return;}
+  const entry={
+    time:new Date().toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'}),
+    date,name,client,policy,
+    american:document.getElementById('s-american').value,
+    customer:document.getElementById('s-customer').value,
+    state:document.getElementById('s-state').value,
+    premium:parseFloat(premium),
+    status,qa:document.getElementById('s-qa').value,
+    notes:document.getElementById('s-notes').value,
+    type:document.getElementById('s-closer-type').value,
+  };
+  salesEntries.push(entry);
+  localStorage.setItem('jsons_sales',JSON.stringify(salesEntries));
+  showToast('✅ Sale entry saved!','success');
+  document.getElementById('sale-success').classList.add('show');
+  setTimeout(()=>document.getElementById('sale-success').classList.remove('show'),4000);
+  clearSaleForm();
+  renderTodayEntries();
+}
+
+function clearSaleForm(){
+  ['s-closer-name','s-client','s-policy','s-state'].forEach(id=>document.getElementById(id).value='');
+  ['s-american','s-customer','s-premium','s-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('s-status').value='Approved';
+  document.getElementById('s-qa').value='Pending';
+}
+
+function renderTodayEntries(){
+  const today=new Date().toISOString().split('T')[0];
+  const todayEntries=salesEntries.filter(e=>e.date===today);
+  const tbody=document.getElementById('today-entries');
+  tbody.innerHTML='';
+  document.getElementById('today-count').textContent=`${todayEntries.length} entries today`;
+  todayEntries.slice().reverse().forEach(e=>{
+    const tr=document.createElement('tr');
+    const statusColor=e.status==='Approved'?'var(--green)':e.status==='Rejected'?'var(--red)':'var(--orange)';
+    tr.innerHTML=`
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3)">${e.time}</td>
+      <td><div class="emp-name" style="font-size:12px">${e.name}</div></td>
+      <td><span style="font-weight:700;color:var(--green);font-size:12px">${e.client}</span></td>
+      <td><span style="font-size:11px;color:var(--text2)">${e.policy}</span></td>
+      <td style="font-size:12px">${e.customer||'—'}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:11px">${e.state||'—'}</td>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--green)">$${e.premium.toFixed(2)}</span></td>
+      <td><span style="color:${statusColor};font-weight:600;font-size:11px">${e.status}</span></td>`;
+    tbody.appendChild(tr);
+  });
+  if(todayEntries.length===0){
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td colspan="8" style="text-align:center;color:var(--text3);padding:20px;font-size:13px">No entries today — start adding sales above</td>';
+    tbody.appendChild(tr);
+  }
+}
+
+// ── Avatar Entry ───────────────────────────────────────────────
+function initAvatarForm(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('av-date-wfo').value=today;
+  document.getElementById('av-date-wfh').value=today;
+  const wfoSel=document.getElementById('av-wfo-agent');
+  const wfhSel=document.getElementById('av-wfh-agent');
+  wfoSel.innerHTML='<option value="">-- Select WFO Agent --</option>';
+  wfhSel.innerHTML='<option value="">-- Select WFH Agent --</option>';
+  EMPLOYEES_DATA.filter(e=>e.department==='Fronters (WFO)').forEach(e=>{
+    const o=document.createElement('option');o.value=e.uid;o.textContent=e.name;wfoSel.appendChild(o);
+  });
+  EMPLOYEES_DATA.filter(e=>e.department==='Fronters (WFH)').forEach(e=>{
+    const o=document.createElement('option');o.value=e.uid;o.textContent=e.name;wfhSel.appendChild(o);
+  });
+}
+
+function submitAvatarWFO(){
+  const agent=document.getElementById('av-wfo-agent').value;
+  if(!agent){showToast('⚠ Select an agent!','error');return;}
+  const entry={
+    date:document.getElementById('av-date-wfo').value,
+    agentUid:agent,
+    agentName:EMPLOYEES_DATA.find(e=>e.uid===agent)?.name||'',
+    type:'WFO',
+    leads:parseInt(document.getElementById('av-wfo-leads').value)||0,
+    xfers:parseInt(document.getElementById('av-wfo-xfers').value)||0,
+    sales:parseInt(document.getElementById('av-wfo-sales').value)||0,
+    client:document.getElementById('av-wfo-client').value,
+    timestamp:new Date().toISOString(),
+  };
+  avatarWFOEntries.push(entry);
+  localStorage.setItem('jsons_avatar_wfo',JSON.stringify(avatarWFOEntries));
+  showToast(`✅ WFO entry saved for ${entry.agentName}!`,'success');
+  document.getElementById('avatar-success').classList.add('show');
+  setTimeout(()=>document.getElementById('avatar-success').classList.remove('show'),3000);
+  document.getElementById('av-wfo-agent').value='';
+  ['av-wfo-leads','av-wfo-xfers','av-wfo-sales'].forEach(id=>document.getElementById(id).value='');
+}
+
+function submitAvatarWFH(){
+  const agent=document.getElementById('av-wfh-agent').value;
+  if(!agent){showToast('⚠ Select an agent!','error');return;}
+  const entry={
+    date:document.getElementById('av-date-wfh').value,
+    agentUid:agent,
+    agentName:EMPLOYEES_DATA.find(e=>e.uid===agent)?.name||'',
+    type:'WFH',
+    hours:parseFloat(document.getElementById('av-wfh-hours').value)||0,
+    leads:parseInt(document.getElementById('av-wfh-leads').value)||0,
+    xfers:parseInt(document.getElementById('av-wfh-xfers').value)||0,
+    sales:parseInt(document.getElementById('av-wfh-sales').value)||0,
+    notes:document.getElementById('av-wfh-notes').value,
+    timestamp:new Date().toISOString(),
+  };
+  avatarWFHEntries.push(entry);
+  localStorage.setItem('jsons_avatar_wfh',JSON.stringify(avatarWFHEntries));
+  showToast(`✅ WFH entry saved for ${entry.agentName}!`,'success');
+  document.getElementById('avatar-success').classList.add('show');
+  setTimeout(()=>document.getElementById('avatar-success').classList.remove('show'),3000);
+  document.getElementById('av-wfh-agent').value='';
+  ['av-wfh-hours','av-wfh-leads','av-wfh-xfers','av-wfh-sales'].forEach(id=>document.getElementById(id).value='');
+}
+
+// ── Toast ──────────────────────────────────────────────────────
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── Init ───────────────────────────────────────────────────────
+initDashboard();
+// Set today's date
+document.getElementById('s-date') && (document.getElementById('s-date').value=new Date().toISOString().split('T')[0]);
+</script>
+</body>
+</html>
